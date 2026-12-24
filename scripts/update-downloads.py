@@ -53,6 +53,8 @@ ANDROID = {
     ],
 }
 
+_LINUX_ARM_TAURI = " (ARM64, Tauri version)"
+
 # Per platform: (asset-name regex, button title, extra description).
 # description may be a callable taking the matched asset.
 PLATFORM_SPECS = {
@@ -64,6 +66,11 @@ PLATFORM_SPECS = {
         (r"linux.*x86_64\.zip$", ".zip", lambda a: _linux_arch(a)),
         (r"\.AppImage$", ".AppImage", lambda a: _linux_arch(a)),
         (r"\.deb$", ".deb", lambda a: _linux_arch(a)),
+        # Only the Tauri version is built for ARM Linux (Raspberry Pi, ARM laptops).
+        (r"tauri-v[^/]*linux-aarch64\.zip$", ".zip", _LINUX_ARM_TAURI),
+        (r"tauri-v[^/]*linux-aarch64\.AppImage$", ".AppImage", _LINUX_ARM_TAURI),
+        (r"tauri-v[^/]*linux-aarch64\.deb$", ".deb", _LINUX_ARM_TAURI),
+        (r"tauri-v[^/]*linux-aarch64\.rpm$", ".rpm", _LINUX_ARM_TAURI),
     ],
     "macOS": [
         (r"macos.*\.dmg$", ".dmg", lambda a: " (recommended)" + _arch(a)),
@@ -139,6 +146,8 @@ def platforms_for(release: dict, include_packages: bool) -> list:
                 a = _pick(assets, pattern)
                 picked = [a] if a else []
             for a in picked:
+                if any(e["url"] == a["browser_download_url"] for e in entries):
+                    continue  # a generic pattern already listed it
                 entry = {"title": title, "url": a["browser_download_url"]}
                 d = desc(a) if callable(desc) else desc
                 if d:

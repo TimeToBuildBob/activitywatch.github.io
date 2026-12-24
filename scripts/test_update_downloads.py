@@ -136,6 +136,43 @@ class LinuxArchitectureTests(unittest.TestCase):
                 linux = next(p for p in platforms if p["name"] == "Linux")
                 self.assertEqual(linux["assets"][0]["description"], " (ARM64)")
 
+    def test_v0145_lists_the_arm64_tauri_builds_after_x86_64(self):
+        names = [
+        "activitywatch-linux-x86_64-manylinux_2_28.AppImage",
+        "activitywatch-linux-x86_64.AppImage",
+        "activitywatch-tauri-0.14.5-linux-aarch64-deb.deb",
+        "activitywatch-tauri-0.14.5-linux-aarch64-rpm.rpm",
+        "activitywatch-tauri-0.14.5-linux-aarch64.AppImage",
+        "activitywatch-tauri-0.14.5-linux-x86_64-deb.deb",
+        "activitywatch-tauri-0.14.5-linux-x86_64-rpm.rpm",
+        "activitywatch-tauri-0.14.5-linux-x86_64.AppImage",
+        "activitywatch-tauri-v0.14.5-linux-aarch64.AppImage",
+        "activitywatch-tauri-v0.14.5-linux-aarch64.deb",
+        "activitywatch-tauri-v0.14.5-linux-aarch64.rpm",
+        "activitywatch-tauri-v0.14.5-linux-aarch64.zip",
+        "activitywatch-tauri-v0.14.5-linux-x86_64.AppImage",
+        "activitywatch-tauri-v0.14.5-linux-x86_64.deb",
+        "activitywatch-tauri-v0.14.5-linux-x86_64.rpm",
+        "activitywatch-tauri-v0.14.5-linux-x86_64.zip",
+        "activitywatch-v0.14.5-linux-x86_64-manylinux_2_28.zip",
+        "activitywatch-v0.14.5-linux-x86_64.deb",
+        "activitywatch-v0.14.5-linux-x86_64.zip",
+        ]
+        platforms = ud.platforms_for(
+            {"tag_name": "v0.14.5", "assets": [_asset(n) for n in names]},
+            include_packages=False,
+        )
+        linux = next(p for p in platforms if p["name"] == "Linux")
+        self.assertEqual(
+            [(a["title"], a.get("description", "")) for a in linux["assets"]],
+            [(".zip", " (x86_64)"), (".AppImage", " (x86_64)"), (".deb", " (x86_64)"),
+             (".zip", ud._LINUX_ARM_TAURI), (".AppImage", ud._LINUX_ARM_TAURI),
+             (".deb", ud._LINUX_ARM_TAURI), (".rpm", ud._LINUX_ARM_TAURI)],
+        )
+        arm_urls = [a["url"] for a in linux["assets"][3:]]
+        self.assertTrue(all("tauri-v0.14.5-linux-aarch64." in u for u in arm_urls))
+        self.assertEqual(len(set(a["url"] for a in linux["assets"])), 7)
+
     def test_unknown_architecture_is_not_guessed(self):
         platforms = ud.platforms_for(
             {"assets": [_asset("activitywatch-linux.AppImage")]},
